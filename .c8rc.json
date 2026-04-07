@@ -1,0 +1,7 @@
+{
+  "all": true,
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/__tests__/**", "generated/**", "dist/**", "dist-test/**", "**/*.d.ts"],
+  "exclude-after-remap": true,
+  "reporter": ["text", "lcov", "html"]
+}

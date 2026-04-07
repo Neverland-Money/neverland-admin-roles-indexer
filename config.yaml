@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=./node_modules/envio/evm.schema.json
+name: neverland-admin-roles-indexer
+description: Neverland lending admin and tokenomics authority indexer
+
+field_selection:
+  transaction_fields:
+    - hash
+    - from
+    - to
+
+networks:
+  - id: 143
+    start_block: 32587107
+    contracts:
+      - name: PoolAddressesProvider
+        address: 0x49D75170F55C964dfdd6726c74fdEDEe75553A0f
+        handler: src/handlers/admin.ts
+        events:
+          - event: ACLAdminUpdated(address indexed oldAddress, address indexed newAddress)
+          - event: ACLManagerUpdated(address indexed oldAddress, address indexed newAddress)
+          - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)
+
+      - name: ACLManager
+        address: 0x73A78AFa04b629e22db3BEC357bfc4a8B4f149DF
+        handler: src/handlers/admin.ts
+        events:
+          - event: RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)
+          - event: RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)
+          - event: RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)
+
+      - name: PoolAddressesProviderRegistry
+        address: 0xD0CCDe10CAcd12f1c839Db6400B82a82ab90fa9B
+        handler: src/handlers/admin.ts
+        events:
+          - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)
+
+      - name: ReservesSetupHelper
+        address: 0xE7D17A88C66b4ED0b73872937cdC5e081C118DcD
+        handler: src/handlers/admin.ts
+        events:
+          - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)
+
+      - name: WrappedTokenGatewayV3
+        address: 0x800409dBd7157813BB76501c30e04596Cc478f25
+        handler: src/handlers/admin.ts
+        events:
+          - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)
+
+      - name: CoreProxyAdmin
+        address: 0x6400650cED1eD7179143D40b4431c3cC8c068D90
+        handler: src/handlers/admin.ts
+        events:
+          - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)
+
+      - name: LeaderboardProxyAdmin
+        address: 0x400916532d9298acfFD49B826258738115CF23f1
+        handler: src/handlers/admin.ts
+        events:
+          - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)
+
+      - name: UserVaultBeacon
+        address: 0xc9Fe3Db9b14A538FaB2eeBa33a8FeaB6ED7DdCeb
+        handler: src/handlers/admin.ts
+        events:
+          - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)

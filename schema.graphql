@@ -1,0 +1,60 @@
+type AdminSurface {
+  id: ID!
+  key: String! @index
+  surfaceKind: String! @index
+  contractName: String! @index
+  contractAddress: String! @index
+  roleHash: String @index
+  roleAdminHash: String
+  roleAdminKey: String
+  bucket: String! @index
+  description: String!
+  note: String
+  functions: [String!]!
+  repoSurfaceRefs: [String!]!
+  targetHolder: String!
+  currentHolders: [String!]!
+  holderCount: Int!
+  createdAt: Int!
+  lastUpdatedAt: Int!
+  lastUpdatedBlock: BigInt! @index
+  lastUpdatedTxHash: String!
+}
+
+type AdminChange {
+  id: ID!
+  surface_id: String! @index
+  surfaceKey: String! @index
+  changeType: String! @index
+  contractName: String! @index
+  contractAddress: String! @index
+  actor: String @index
+  previousValue: String
+  newValue: String
+  blockNumber: BigInt! @index
+  timestamp: Int! @index
+  txHash: String! @index
+  logIndex: Int! @index
+}
+
+type KnownAccount {
+  id: ID!
+  address: String! @index
+  label: String!
+  description: String
+}
+
+type SyncState {
+  id: ID!
+  chainId: Int!
+  market: String!
+  addressesProvider: String! @index
+  aclManager: String! @index
+  addressesProviderRegistry: String! @index
+  reservesSetupHelper: String! @index
+  wrappedTokenGateway: String! @index
+  lastProcessedContract: String! @index
+  lastProcessedBlock: BigInt! @index
+  lastProcessedTxHash: String!
+  lastProcessedTimestamp: Int!
+}

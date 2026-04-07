@@ -1,0 +1,26 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Dependencies
+node_modules/
+.pnpm-store
+
+# Build outputs
+dist
+dist-test
+coverage
+generated
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# Misc
+*.tsbuildinfo
+.eslintcache
+.DS_Store
