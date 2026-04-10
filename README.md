@@ -1,6 +1,6 @@
 # Neverland Admin Roles Indexer
 
-Dedicated Envio HyperIndex repo for Neverland lending admin authority and tokenomics upgradeability surfaces.
+Dedicated Envio HyperIndex repo for Neverland lending admin authority and delayed upgradeability surfaces.
 
 This indexer exists to answer three questions cleanly and event-sourced:
 
@@ -8,7 +8,7 @@ This indexer exists to answer three questions cleanly and event-sourced:
 - who currently holds it
 - how it changed over time
 
-It does not index user activity, reserves, incentives, or analytics. It only tracks the lending admin, ownership, and tokenomics upgradeability surfaces relevant to governance and timelock design.
+It does not index user activity, reserves, incentives, or analytics. It only tracks the lending admin, ownership, and delayed upgradeability surfaces relevant to governance and timelock design.
 
 ## Indexed Surfaces
 
@@ -30,10 +30,11 @@ Owner and root-governance surfaces:
 - `ReservesSetupHelper.owner()`
 - `WrappedTokenGatewayV3.owner()`
 
-Tokenomics upgradeability surfaces:
+Delayed upgradeability surfaces:
 
 - `Core ProxyAdmin.owner()`
 - `Leaderboard ProxyAdmin.owner()`
+- `StaticAToken ProxyAdmin.owner()`
 - `UserVaultBeacon.owner()`
 
 ## Why This Exists
@@ -78,9 +79,12 @@ Monad mainnet (`chainId = 143`):
 - `WrappedTokenGatewayV3`: `0x800409dBd7157813BB76501c30e04596Cc478f25`
 - `CoreProxyAdmin`: `0x6400650cED1eD7179143D40b4431c3cC8c068D90`
 - `LeaderboardProxyAdmin`: `0x400916532d9298acfFD49B826258738115CF23f1`
+- `StaticATokenProxyAdmin`: `0x0cBe49645BCC84eD90A6aA4D93dfEb2Cc836F721`
 - `UserVaultBeacon`: `0xc9Fe3Db9b14A538FaB2eeBa33a8FeaB6ED7DdCeb`
 
-The indexer starts from block `0` on Monad mainnet because the contract set is small and the goal is unambiguous historical reconstruction.
+The indexer starts from block `32587107` on Monad mainnet. That start block is
+chosen to cover the authoritative governance and delayed-upgrade surfaces this
+repo tracks while keeping sync time practical for local verification.
 
 ## Current Mainnet Holder Report
 
@@ -103,13 +107,14 @@ Snapshot captured on `2026-04-05` from a local sync plus live `cast call` cross-
 | `ReservesSetupHelper.owner()`           | `0x57976e192C45461F5958045a0bC57102e90440eD` | Governance Safe still owns the onboarding helper.                 |
 | `WrappedTokenGatewayV3.owner()`         | `0x57976e192C45461F5958045a0bC57102e90440eD` | Governance Safe still owns the wrapped-native gateway.            |
 
-### Tokenomics Upgradeability Surfaces
+### Delayed Upgradeability Surfaces
 
-| Surface                          | Current holder(s)                            | Notes                                                                                                              |
-| -------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `Core ProxyAdmin.owner()`        | `0x8D3e4D6188D207641E3d8f9c08e43956D4Daa66A` | Core tokenomics upgradeability is still direct today and is the surface intended to migrate to delayed governance. |
-| `Leaderboard ProxyAdmin.owner()` | `0x57976e192C45461F5958045a0bC57102e90440eD` | Governance Safe directly holds leaderboard upgradeability in phase 1.                                              |
-| `UserVaultBeacon.owner()`        | `0x8D3e4D6188D207641E3d8f9c08e43956D4Daa66A` | Beacon upgradeability is paired with the core tokenomics migration path.                                           |
+| Surface                           | Current holder(s)                            | Notes                                                                                                                                    |
+| --------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `Core ProxyAdmin.owner()`         | `0x8D3e4D6188D207641E3d8f9c08e43956D4Daa66A` | Core tokenomics upgradeability is still direct today and is the surface intended to migrate to delayed governance.                       |
+| `Leaderboard ProxyAdmin.owner()`  | `0x57976e192C45461F5958045a0bC57102e90440eD` | Governance Safe directly holds leaderboard upgradeability in phase 1.                                                                    |
+| `StaticAToken ProxyAdmin.owner()` | `0x57976e192C45461F5958045a0bC57102e90440eD` | Static wrapper upgradeability is still direct today and should migrate to GovernanceTimelock with the other delayed ProxyAdmin surfaces. |
+| `UserVaultBeacon.owner()`         | `0x8D3e4D6188D207641E3d8f9c08e43956D4Daa66A` | Beacon upgradeability is paired with the core tokenomics migration path.                                                                 |
 
 ## Queries
 

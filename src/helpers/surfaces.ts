@@ -10,6 +10,7 @@ export const ADDRESSES = {
   wrappedTokenGateway: '0x800409dBd7157813BB76501c30e04596Cc478f25',
   coreProxyAdmin: '0x6400650cED1eD7179143D40b4431c3cC8c068D90',
   leaderboardProxyAdmin: '0x400916532d9298acfFD49B826258738115CF23f1',
+  staticATokenProxyAdmin: '0x0cBe49645BCC84eD90A6aA4D93dfEb2Cc836F721',
   userVaultBeacon: '0xc9Fe3Db9b14A538FaB2eeBa33a8FeaB6ED7DdCeb',
   currentSafe: '0x57976e192C45461F5958045a0bC57102e90440eD',
   sentinelSafe: '0x06Fe1d4F4B7cA7D3d1fB3164968F0F7383D02e0E',
@@ -64,7 +65,7 @@ export const KNOWN_ACCOUNTS: KnownAccountDefinition[] = [
     address: ADDRESSES.currentSafe,
     label: 'Governance Safe',
     description:
-      'Holds proposer / executor / canceller on GovernanceTimelock and RiskTimelock, plus direct leaderboard ProxyAdmin ownership.',
+      'Holds proposer / executor / canceller on GovernanceTimelock and RiskTimelock, plus direct leaderboard and static wrapper ProxyAdmin ownership until those delayed surfaces migrate.',
   },
   {
     address: ADDRESSES.sentinelSafe,
@@ -379,6 +380,27 @@ export const STATIC_SURFACES: SurfaceDefinition[] = [
     ],
     repoSurfaceRefs: ['script/hardhat/governance/helpers/tokenomics-admin-matrix.ts'],
     targetHolder: TARGET_HOLDERS.directPhaseOne,
+  },
+  {
+    key: 'StaticAToken ProxyAdmin.owner()',
+    surfaceKind: 'OwnerSurface',
+    bucket: 'Delayed governance',
+    contractName: 'StaticATokenProxyAdmin',
+    contractAddress: ADDRESSES.staticATokenProxyAdmin,
+    description:
+      'Upgrade authority for the static wrapper proxy set, including StaticATokenFactory and every wrapped static aToken proxy it administers.',
+    note: 'This is intended to move to delayed governance / GovernanceTimelock alongside the rest of the delayed ProxyAdmin migration surfaces.',
+    functions: [
+      'ProxyAdmin.transferOwnership(address)',
+      'ProxyAdmin.upgrade(address,address)',
+      'ProxyAdmin.upgradeAndCall(address,address,bytes)',
+    ],
+    repoSurfaceRefs: [
+      'script/hardhat/governance/export-tokenomics-upgrade-migration.tasks.ts',
+      'script/hardhat/governance/helpers/tokenomics-admin-matrix.ts',
+      'docs/governance/MIGRATION-STEPS.md',
+    ],
+    targetHolder: TARGET_HOLDERS.delayedGovernance,
   },
   {
     key: 'UserVaultBeacon.owner()',

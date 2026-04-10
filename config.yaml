@@ -58,6 +58,12 @@ networks:
         events:
           - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)
 
+      - name: StaticATokenProxyAdmin
+        address: 0x0cBe49645BCC84eD90A6aA4D93dfEb2Cc836F721
+        handler: src/handlers/admin.ts
+        events:
+          - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)
+
       - name: UserVaultBeacon
         address: 0xc9Fe3Db9b14A538FaB2eeBa33a8FeaB6ED7DdCeb
         handler: src/handlers/admin.ts

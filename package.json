@@ -14,7 +14,7 @@
     "format:check": "prettier --check \"src/**/*.ts\" \"*.json\" \"*.yaml\" \"*.md\"",
     "lint": "eslint . --ext .ts",
     "lint:fix": "eslint . --ext .ts --fix",
-    "test:build": "tsc -p tsconfig.json --outDir dist-test --sourceMap",
+    "test:build": "node -e \"require('fs').rmSync('dist-test', { recursive: true, force: true })\" && tsc -p tsconfig.json --outDir dist-test --sourceMap",
     "test": "pnpm run codegen && pnpm run test:build && node --test dist-test/src/__tests__/*.test.js",
     "test:coverage": "pnpm run codegen && pnpm run test:build && c8 node --test dist-test/src/__tests__/*.test.js",
     "type-check": "envio codegen && tsc --noEmit",

@@ -5,6 +5,7 @@ import {
   PoolAddressesProvider,
   PoolAddressesProviderRegistry,
   ReservesSetupHelper,
+  StaticATokenProxyAdmin,
   UserVaultBeacon,
   WrappedTokenGatewayV3,
 } from '../../generated';
@@ -115,6 +116,19 @@ LeaderboardProxyAdmin.OwnershipTransferred.handler(async ({ event, context }) =>
     meta
   );
   await markProcessed(context, 'LeaderboardProxyAdmin', meta);
+});
+
+StaticATokenProxyAdmin.OwnershipTransferred.handler(async ({ event, context }) => {
+  const meta = buildEventMeta(event);
+  await ensureBootstrap(context, meta);
+  await recordOwnershipTransferred(
+    context,
+    'StaticAToken ProxyAdmin.owner()',
+    event.params.previousOwner,
+    event.params.newOwner,
+    meta
+  );
+  await markProcessed(context, 'StaticATokenProxyAdmin', meta);
 });
 
 UserVaultBeacon.OwnershipTransferred.handler(async ({ event, context }) => {

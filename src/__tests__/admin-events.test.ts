@@ -135,10 +135,27 @@ test('tokenomics upgradeability owner surfaces are tracked from ownership transf
     [ADDRESSES.safe]
   );
 
+  const staticATokenProxyAdminTransfer =
+    TestHelpers.StaticATokenProxyAdmin.OwnershipTransferred.createMockEvent({
+      previousOwner: ADDRESSES.oldOwner,
+      newOwner: ADDRESSES.safe,
+      ...eventData(114, 1140, ADDRESSES.staticATokenProxyAdmin),
+    });
+
+  mockDb = await TestHelpers.StaticATokenProxyAdmin.OwnershipTransferred.processEvent({
+    event: staticATokenProxyAdminTransfer,
+    mockDb,
+  });
+
+  assert.deepEqual(
+    mockDb.entities.AdminSurface.get('StaticAToken ProxyAdmin.owner()')?.currentHolders,
+    [ADDRESSES.safe]
+  );
+
   const userVaultBeaconTransfer = TestHelpers.UserVaultBeacon.OwnershipTransferred.createMockEvent({
     previousOwner: ADDRESSES.oldOwner,
     newOwner: ADDRESSES.newAclAdmin,
-    ...eventData(114, 1140, ADDRESSES.userVaultBeacon),
+    ...eventData(115, 1150, ADDRESSES.userVaultBeacon),
   });
 
   mockDb = await TestHelpers.UserVaultBeacon.OwnershipTransferred.processEvent({
