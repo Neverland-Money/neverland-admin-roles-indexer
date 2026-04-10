@@ -112,7 +112,7 @@ Snapshot captured on `2026-04-05` from a local sync plus live `cast call` cross-
 | Surface                           | Current holder(s)                            | Notes                                                                                                                                    |
 | --------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `Core ProxyAdmin.owner()`         | `0x8D3e4D6188D207641E3d8f9c08e43956D4Daa66A` | Core tokenomics upgradeability is still direct today and is the surface intended to migrate to delayed governance.                       |
-| `Leaderboard ProxyAdmin.owner()`  | `0x57976e192C45461F5958045a0bC57102e90440eD` | Governance Safe directly holds leaderboard upgradeability in phase 1.                                                                    |
+| `Leaderboard ProxyAdmin.owner()`  | `0x57976e192C45461F5958045a0bC57102e90440eD` | Leaderboard upgradeability is still direct today and should migrate to GovernanceTimelock with the other delayed ProxyAdmin surfaces.    |
 | `StaticAToken ProxyAdmin.owner()` | `0x57976e192C45461F5958045a0bC57102e90440eD` | Static wrapper upgradeability is still direct today and should migrate to GovernanceTimelock with the other delayed ProxyAdmin surfaces. |
 | `UserVaultBeacon.owner()`         | `0x8D3e4D6188D207641E3d8f9c08e43956D4Daa66A` | Beacon upgradeability is paired with the core tokenomics migration path.                                                                 |
 

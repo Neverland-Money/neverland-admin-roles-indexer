@@ -343,11 +343,6 @@ async function ensureSurface(
     contractAddress?: string;
   }
 ) {
-  let surface = await context.AdminSurface.get(surfaceKey);
-  if (surface) {
-    return surface;
-  }
-
   const definition =
     getSurfaceDefinition(surfaceKey) ||
     (surfaceKey.startsWith('UNKNOWN_ROLE:')
@@ -368,6 +363,26 @@ async function ensureSurface(
         }
       : getSurfaceDefinitionForRoleHash(surfaceKey));
   const contractAddress = overrides?.contractAddress || definition.contractAddress;
+  let surface = await context.AdminSurface.get(surfaceKey);
+
+  if (surface) {
+    const refreshedSurface = {
+      ...surface,
+      surfaceKind: definition.surfaceKind,
+      contractName: definition.contractName,
+      contractAddress: overrides?.contractAddress || surface.contractAddress || contractAddress,
+      roleHash: definition.roleHash,
+      bucket: definition.bucket,
+      description: definition.description,
+      note: definition.note,
+      functions: definition.functions,
+      repoSurfaceRefs: definition.repoSurfaceRefs,
+      targetHolder: definition.targetHolder,
+    };
+
+    context.AdminSurface.set(refreshedSurface);
+    return refreshedSurface;
+  }
 
   surface = {
     id: definition.key,

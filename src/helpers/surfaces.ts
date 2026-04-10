@@ -65,7 +65,7 @@ export const KNOWN_ACCOUNTS: KnownAccountDefinition[] = [
     address: ADDRESSES.currentSafe,
     label: 'Governance Safe',
     description:
-      'Holds proposer / executor / canceller on GovernanceTimelock and RiskTimelock, plus direct leaderboard and static wrapper ProxyAdmin ownership until those delayed surfaces migrate.',
+      'Holds proposer / executor / canceller on GovernanceTimelock and RiskTimelock, plus current direct delayed-upgrade ownership for the leaderboard and static wrapper ProxyAdmins until those surfaces migrate.',
   },
   {
     address: ADDRESSES.sentinelSafe,
@@ -80,9 +80,9 @@ export const KNOWN_ACCOUNTS: KnownAccountDefinition[] = [
   },
   {
     address: ADDRESSES.legacyEmergencyAdmin,
-    label: 'Deployer / direct leaderboard admin',
+    label: 'Legacy emergency admin',
     description:
-      'Deployer address that still holds direct leaderboard upgradeability and currently retains legacy emergency authority during transition.',
+      'Legacy emergency authority retained during transition and expected to disappear from the final steady-state holder set.',
   },
 ];
 
@@ -368,18 +368,22 @@ export const STATIC_SURFACES: SurfaceDefinition[] = [
   {
     key: 'Leaderboard ProxyAdmin.owner()',
     surfaceKind: 'OwnerSurface',
-    bucket: 'Direct phase-1 tokenomics',
+    bucket: 'Delayed governance',
     contractName: 'LeaderboardProxyAdmin',
     contractAddress: ADDRESSES.leaderboardProxyAdmin,
     description: 'Upgrade authority for the leaderboard proxy set.',
-    note: 'Leaderboard upgradeability remains direct in phase 1 and is intentionally not part of the timelock migration.',
+    note: 'This is intended to move to delayed governance / GovernanceTimelock alongside the other delayed ProxyAdmin migration surfaces.',
     functions: [
       'ProxyAdmin.transferOwnership(address)',
       'ProxyAdmin.upgrade(address,address)',
       'ProxyAdmin.upgradeAndCall(address,address,bytes)',
     ],
-    repoSurfaceRefs: ['script/hardhat/governance/helpers/tokenomics-admin-matrix.ts'],
-    targetHolder: TARGET_HOLDERS.directPhaseOne,
+    repoSurfaceRefs: [
+      'script/hardhat/governance/export-tokenomics-upgrade-migration.tasks.ts',
+      'script/hardhat/governance/helpers/tokenomics-admin-matrix.ts',
+      'docs/governance/MIGRATION-STEPS.md',
+    ],
+    targetHolder: TARGET_HOLDERS.delayedGovernance,
   },
   {
     key: 'StaticAToken ProxyAdmin.owner()',

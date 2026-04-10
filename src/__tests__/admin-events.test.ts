@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ROLE_HASHES, ZERO_HASH } from '../helpers/surfaces';
+import { ROLE_HASHES, TARGET_HOLDERS, ZERO_HASH } from '../helpers/surfaces';
 import { ADDRESSES, createEventDataFactory, loadTestHelpers } from './testHelpers';
 
 test('role grants, revokes, and role-admin changes update admin surfaces', async () => {
@@ -166,6 +166,49 @@ test('tokenomics upgradeability owner surfaces are tracked from ownership transf
   assert.deepEqual(mockDb.entities.AdminSurface.get('UserVaultBeacon.owner()')?.currentHolders, [
     ADDRESSES.newAclAdmin,
   ]);
+});
+
+test('existing admin surfaces refresh static metadata on subsequent events', async () => {
+  const TestHelpers = loadTestHelpers();
+  let mockDb = TestHelpers.MockDb.createMockDb();
+  const eventData = createEventDataFactory();
+
+  const firstTransfer = TestHelpers.LeaderboardProxyAdmin.OwnershipTransferred.createMockEvent({
+    previousOwner: ADDRESSES.oldOwner,
+    newOwner: ADDRESSES.safe,
+    ...eventData(116, 1160, ADDRESSES.leaderboardProxyAdmin),
+  });
+
+  mockDb = await TestHelpers.LeaderboardProxyAdmin.OwnershipTransferred.processEvent({
+    event: firstTransfer,
+    mockDb,
+  });
+
+  const staleSurface = mockDb.entities.AdminSurface.get('Leaderboard ProxyAdmin.owner()');
+  assert.ok(staleSurface);
+  mockDb.entities.AdminSurface.set({
+    ...staleSurface,
+    bucket: 'Direct phase-1 tokenomics',
+    note: 'Stale local metadata',
+    targetHolder: 'Remain direct and immediate in phase 1',
+  });
+
+  const secondTransfer = TestHelpers.LeaderboardProxyAdmin.OwnershipTransferred.createMockEvent({
+    previousOwner: ADDRESSES.safe,
+    newOwner: ADDRESSES.newOwner,
+    ...eventData(117, 1170, ADDRESSES.leaderboardProxyAdmin),
+  });
+
+  mockDb = await TestHelpers.LeaderboardProxyAdmin.OwnershipTransferred.processEvent({
+    event: secondTransfer,
+    mockDb,
+  });
+
+  const refreshedSurface = mockDb.entities.AdminSurface.get('Leaderboard ProxyAdmin.owner()');
+  assert.equal(refreshedSurface?.bucket, 'Delayed governance');
+  assert.equal(refreshedSurface?.targetHolder, TARGET_HOLDERS.delayedGovernance);
+  assert.match(refreshedSurface?.note || '', /GovernanceTimelock/i);
+  assert.deepEqual(refreshedSurface?.currentHolders, [ADDRESSES.newOwner]);
 });
 
 test('acl manager rotation clears current acl-role holders and updates sync state', async () => {
