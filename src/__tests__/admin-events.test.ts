@@ -25,6 +25,8 @@ test('role grants, revokes, and role-admin changes update admin surfaces', async
   assert.ok(riskSurface);
   assert.deepEqual(riskSurface.currentHolders, [ADDRESSES.safe]);
   assert.equal(riskSurface.contractAddress, ADDRESSES.aclManager);
+  assert.equal(riskSurface.bucket, 'Delayed risk governance');
+  assert.equal(riskSurface.targetHolder, TARGET_HOLDERS.delayedRiskGovernance);
 
   const roleAdminChanged = TestHelpers.ACLManager.RoleAdminChanged.createMockEvent({
     role: ROLE_HASHES.RISK_ADMIN,

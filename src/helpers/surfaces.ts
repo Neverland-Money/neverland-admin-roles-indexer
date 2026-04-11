@@ -12,6 +12,8 @@ export const ADDRESSES = {
   leaderboardProxyAdmin: '0x400916532d9298acfFD49B826258738115CF23f1',
   staticATokenProxyAdmin: '0x0cBe49645BCC84eD90A6aA4D93dfEb2Cc836F721',
   userVaultBeacon: '0xc9Fe3Db9b14A538FaB2eeBa33a8FeaB6ED7DdCeb',
+  governanceTimelock: '0x3e4749D9Df7EC5ecd9184c301592bAc058a6F82f',
+  riskTimelock: '0x7fa9e0E4dA21d5e92c70815B1B25F39726fD963b',
   currentSafe: '0x57976e192C45461F5958045a0bC57102e90440eD',
   sentinelSafe: '0x06Fe1d4F4B7cA7D3d1fB3164968F0F7383D02e0E',
   generalAdmin: '0x8D3e4D6188D207641E3d8f9c08e43956D4Daa66A',
@@ -19,8 +21,8 @@ export const ADDRESSES = {
 } as const;
 
 export const TARGET_HOLDERS = {
-  delayedGovernance: 'Delayed governance executor (new timelocked Safe or timelock contract)',
-  fastRiskSafe: `Current 2/5 Safe (${ADDRESSES.currentSafe})`,
+  delayedGovernance: `GovernanceTimelock (${ADDRESSES.governanceTimelock}, 24h delayed governance)`,
+  delayedRiskGovernance: `RiskTimelock (${ADDRESSES.riskTimelock}, 1h delayed risk governance)`,
   incidentResponse: `Sentinel Safe (${ADDRESSES.sentinelSafe}, Emergency Admin)`,
   directPhaseOne: 'Remain direct and immediate in phase 1',
   unset: 'Unset by default',
@@ -65,7 +67,7 @@ export const KNOWN_ACCOUNTS: KnownAccountDefinition[] = [
     address: ADDRESSES.currentSafe,
     label: 'Governance Safe',
     description:
-      'Holds proposer / executor / canceller on GovernanceTimelock and RiskTimelock, plus current direct delayed-upgrade ownership for the leaderboard and static wrapper ProxyAdmins until those surfaces migrate.',
+      'Holds proposer / executor / canceller on GovernanceTimelock and RiskTimelock, but no longer holds the direct lending ACL roles or delayed-upgrade owner surfaces after the timelock cutover.',
   },
   {
     address: ADDRESSES.sentinelSafe,
@@ -76,7 +78,7 @@ export const KNOWN_ACCOUNTS: KnownAccountDefinition[] = [
     address: ADDRESSES.generalAdmin,
     label: 'Core tokenomics upgrade owner',
     description:
-      'Current owner of the core tokenomics upgradeability surfaces: Core ProxyAdmin and UserVaultBeacon.',
+      'Former direct owner of the core tokenomics upgradeability surfaces before GovernanceTimelock took ownership.',
   },
   {
     address: ADDRESSES.legacyEmergencyAdmin,
@@ -142,7 +144,7 @@ export const STATIC_SURFACES: SurfaceDefinition[] = [
   {
     key: 'RISK_ADMIN',
     surfaceKind: 'ACLRole',
-    bucket: 'Immediate risk ops',
+    bucket: 'Delayed risk governance',
     contractName: 'ACLManager',
     contractAddress: ADDRESSES.aclManager,
     roleHash: ROLE_HASHES.RISK_ADMIN,
@@ -181,7 +183,7 @@ export const STATIC_SURFACES: SurfaceDefinition[] = [
       'tasks/config/set-interest-rate-strategy.ts',
       'tasks/config/setup-liquidation-protocol-fee.ts',
     ],
-    targetHolder: TARGET_HOLDERS.fastRiskSafe,
+    targetHolder: TARGET_HOLDERS.delayedRiskGovernance,
   },
   {
     key: 'EMERGENCY_ADMIN',
