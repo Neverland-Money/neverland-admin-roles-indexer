@@ -108,9 +108,13 @@ export async function recordRoleGranted(
   roleHash: string,
   account: string,
   sender: string,
-  meta: EventMeta
+  meta: EventMeta,
+  surfaceKeyPrefix = ''
 ): Promise<void> {
-  const definition = getSurfaceDefinitionForRoleHash(roleHash);
+  const definition = getSurfaceDefinitionForRoleHash(roleHash, {
+    contractAddress: meta.srcAddress,
+    keyPrefix: surfaceKeyPrefix || undefined,
+  });
   const surface = await ensureSurface(context, definition.key, meta, {
     contractAddress: meta.srcAddress,
   });
@@ -129,7 +133,7 @@ export async function recordRoleGranted(
   recordChange(context, {
     surfaceKey: definition.key,
     changeType: 'RoleGranted',
-    contractName: 'ACLManager',
+    contractName: definition.contractName,
     contractAddress: meta.srcAddress,
     actor: normalizeAddress(sender),
     previousValue: undefined,
@@ -143,9 +147,13 @@ export async function recordRoleRevoked(
   roleHash: string,
   account: string,
   sender: string,
-  meta: EventMeta
+  meta: EventMeta,
+  surfaceKeyPrefix = ''
 ): Promise<void> {
-  const definition = getSurfaceDefinitionForRoleHash(roleHash);
+  const definition = getSurfaceDefinitionForRoleHash(roleHash, {
+    contractAddress: meta.srcAddress,
+    keyPrefix: surfaceKeyPrefix || undefined,
+  });
   const surface = await ensureSurface(context, definition.key, meta, {
     contractAddress: meta.srcAddress,
   });
@@ -165,7 +173,7 @@ export async function recordRoleRevoked(
   recordChange(context, {
     surfaceKey: definition.key,
     changeType: 'RoleRevoked',
-    contractName: 'ACLManager',
+    contractName: definition.contractName,
     contractAddress: meta.srcAddress,
     actor: normalizeAddress(sender),
     previousValue: revokedAccount,
@@ -179,9 +187,13 @@ export async function recordRoleAdminChanged(
   roleHash: string,
   previousAdminRole: string,
   newAdminRole: string,
-  meta: EventMeta
+  meta: EventMeta,
+  surfaceKeyPrefix = ''
 ): Promise<void> {
-  const definition = getSurfaceDefinitionForRoleHash(roleHash);
+  const definition = getSurfaceDefinitionForRoleHash(roleHash, {
+    contractAddress: meta.srcAddress,
+    keyPrefix: surfaceKeyPrefix || undefined,
+  });
   const surface = await ensureSurface(context, definition.key, meta, {
     contractAddress: meta.srcAddress,
   });
@@ -191,7 +203,10 @@ export async function recordRoleAdminChanged(
     contractAddress: meta.srcAddress,
     roleAdminHash: normalizeHash(newAdminRole),
     roleAdminKey:
-      roleAdminKeyFromHash(newAdminRole) || `UNKNOWN_ROLE:${normalizeHash(newAdminRole)}`,
+      roleAdminKeyFromHash(newAdminRole, {
+        contractAddress: meta.srcAddress,
+        keyPrefix: surfaceKeyPrefix || undefined,
+      }) || `${surfaceKeyPrefix}UNKNOWN_ROLE:${normalizeHash(newAdminRole)}`,
     lastUpdatedAt: meta.timestamp,
     lastUpdatedBlock: meta.blockNumber,
     lastUpdatedTxHash: meta.txHash,
@@ -200,7 +215,7 @@ export async function recordRoleAdminChanged(
   recordChange(context, {
     surfaceKey: definition.key,
     changeType: 'RoleAdminChanged',
-    contractName: 'ACLManager',
+    contractName: definition.contractName,
     contractAddress: meta.srcAddress,
     actor: meta.txFrom,
     previousValue: normalizeHash(previousAdminRole),
@@ -248,9 +263,9 @@ export async function recordAclAdminUpdated(
   context: handlerContext,
   oldAddress: string,
   newAddress: string,
-  meta: EventMeta
+  meta: EventMeta,
+  surfaceKey = 'PoolAddressesProvider.getACLAdmin()'
 ): Promise<void> {
-  const surfaceKey = 'PoolAddressesProvider.getACLAdmin()';
   const surface = await ensureSurface(context, surfaceKey, meta, {
     contractAddress: meta.srcAddress,
   });
@@ -270,7 +285,7 @@ export async function recordAclAdminUpdated(
   recordChange(context, {
     surfaceKey,
     changeType: 'ACLAdminUpdated',
-    contractName: 'PoolAddressesProvider',
+    contractName: surface.contractName,
     contractAddress: meta.srcAddress,
     actor: meta.txFrom,
     previousValue: normalizedOld,
@@ -283,12 +298,16 @@ export async function recordAclManagerUpdated(
   context: handlerContext,
   oldAddress: string,
   newAddress: string,
-  meta: EventMeta
+  meta: EventMeta,
+  surfaceKeyPrefix = '',
+  providerOwnerSurfaceKey = `${surfaceKeyPrefix}PoolAddressesProvider.owner()`
 ): Promise<void> {
   const normalizedOld = normalizeAddress(oldAddress);
   const normalizedNew = normalizeAddress(newAddress);
 
-  for (const definition of getAclSurfaceDefinitions()) {
+  for (const definition of getAclSurfaceDefinitions({
+    keyPrefix: surfaceKeyPrefix || undefined,
+  })) {
     const surface = await ensureSurface(context, definition.key, meta, {
       contractAddress: normalizedNew,
     });
@@ -306,27 +325,29 @@ export async function recordAclManagerUpdated(
     });
   }
 
-  const current = await context.SyncState.get(CURRENT_SYNC_STATE_ID);
-  context.SyncState.set({
-    id: CURRENT_SYNC_STATE_ID,
-    chainId: 143,
-    market: current?.market || 'Neverland Monad Mainnet',
-    addressesProvider: current?.addressesProvider || ADDRESSES.poolAddressesProvider,
-    aclManager: normalizedNew,
-    addressesProviderRegistry:
-      current?.addressesProviderRegistry || ADDRESSES.poolAddressesProviderRegistry,
-    reservesSetupHelper: current?.reservesSetupHelper || ADDRESSES.reservesSetupHelper,
-    wrappedTokenGateway: current?.wrappedTokenGateway || ADDRESSES.wrappedTokenGateway,
-    lastProcessedContract: 'PoolAddressesProvider',
-    lastProcessedBlock: meta.blockNumber,
-    lastProcessedTxHash: meta.txHash,
-    lastProcessedTimestamp: meta.timestamp,
-  });
+  if (!surfaceKeyPrefix) {
+    const current = await context.SyncState.get(CURRENT_SYNC_STATE_ID);
+    context.SyncState.set({
+      id: CURRENT_SYNC_STATE_ID,
+      chainId: 143,
+      market: current?.market || 'Neverland Monad Mainnet',
+      addressesProvider: current?.addressesProvider || ADDRESSES.poolAddressesProvider,
+      aclManager: normalizedNew,
+      addressesProviderRegistry:
+        current?.addressesProviderRegistry || ADDRESSES.poolAddressesProviderRegistry,
+      reservesSetupHelper: current?.reservesSetupHelper || ADDRESSES.reservesSetupHelper,
+      wrappedTokenGateway: current?.wrappedTokenGateway || ADDRESSES.wrappedTokenGateway,
+      lastProcessedContract: 'PoolAddressesProvider',
+      lastProcessedBlock: meta.blockNumber,
+      lastProcessedTxHash: meta.txHash,
+      lastProcessedTimestamp: meta.timestamp,
+    });
+  }
 
   recordChange(context, {
-    surfaceKey: 'PoolAddressesProvider.owner()',
+    surfaceKey: providerOwnerSurfaceKey,
     changeType: 'ACLManagerUpdated',
-    contractName: 'PoolAddressesProvider',
+    contractName: surfaceKeyPrefix ? 'PendleAUSD PoolAddressesProvider' : 'PoolAddressesProvider',
     contractAddress: meta.srcAddress,
     actor: meta.txFrom,
     previousValue: normalizedOld,
@@ -345,14 +366,14 @@ async function ensureSurface(
 ) {
   const definition =
     getSurfaceDefinition(surfaceKey) ||
-    (surfaceKey.startsWith('UNKNOWN_ROLE:')
+    (surfaceKey.includes('UNKNOWN_ROLE:')
       ? {
           key: surfaceKey,
           surfaceKind: 'ACLRole',
           bucket: 'Unclassified',
           contractName: 'ACLManager',
           contractAddress: overrides?.contractAddress || ADDRESSES.aclManager,
-          roleHash: surfaceKey.slice('UNKNOWN_ROLE:'.length),
+          roleHash: surfaceKey.slice(surfaceKey.indexOf('UNKNOWN_ROLE:') + 'UNKNOWN_ROLE:'.length),
           roleAdminHash: ZERO_HASH,
           roleAdminKey: 'DEFAULT_ADMIN',
           description: 'Unknown ACL role hash discovered in ACLManager event history.',

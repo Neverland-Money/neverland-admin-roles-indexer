@@ -45,6 +45,19 @@ Delayed upgradeability surfaces:
 - `StaticAToken ProxyAdmin.owner()`
 - `UserVaultBeacon.owner()`
 
+Isolated Pendle AUSD pool surfaces use the `neverland-pendle-ausd:` key prefix:
+
+- `neverland-pendle-ausd:DEFAULT_ADMIN`
+- `neverland-pendle-ausd:POOL_ADMIN`
+- `neverland-pendle-ausd:RISK_ADMIN`
+- `neverland-pendle-ausd:EMERGENCY_ADMIN`
+- `neverland-pendle-ausd:ASSET_LISTING_ADMIN`
+- `neverland-pendle-ausd:FLASH_BORROWER`
+- `neverland-pendle-ausd:BRIDGE`
+- `neverland-pendle-ausd:PoolAddressesProvider.owner()`
+- `neverland-pendle-ausd:PoolAddressesProvider.getACLAdmin()`
+- `neverland-pendle-ausd:ReservesSetupHelper.owner()`
+
 ## Why This Exists
 
 The existing repo tooling can classify powers and inspect known holders, but the Lending `ACLManager` does not expose enumerable role members onchain. This repo removes that ambiguity by building the holder set from the actual `RoleGranted` and `RoleRevoked` event history, plus ownership transfer events.
@@ -102,10 +115,16 @@ Monad mainnet (`chainId = 143`):
 - `LeaderboardProxyAdmin`: `0x400916532d9298acfFD49B826258738115CF23f1`
 - `StaticATokenProxyAdmin`: `0x0cBe49645BCC84eD90A6aA4D93dfEb2Cc836F721`
 - `UserVaultBeacon`: `0xc9Fe3Db9b14A538FaB2eeBa33a8FeaB6ED7DdCeb`
+- `PendleAUSD PoolAddressesProvider`: `0xb80397A931FcFdA3aC999a3a5639C328Dc72A58F`
+- `PendleAUSD ACLManager`: `0x589Fa97F64C1241B846AA44A6fee479f975b17a8`
+- `PendleAUSD ReservesSetupHelper`: `0xAF1B0C0eD94eCD6e7998a8F0f36d414d9C0113EC`
 
 The indexer starts from block `32587107` on Monad mainnet. That start block is
 chosen to cover the authoritative governance and delayed-upgrade surfaces this
 repo tracks while keeping sync time practical for local verification.
+
+The isolated Pendle AUSD contracts start from block `83900443`, the beginning of
+the deployer-owned launch window for that pool.
 
 ## Current Mainnet Holder Report
 
@@ -215,6 +234,44 @@ query RiskAdminHistory {
     txHash
     blockNumber
     timestamp
+  }
+}
+```
+
+Example GraphQL query for the isolated Pendle AUSD holder map:
+
+```graphql
+query PendleAusdAuthorityMap {
+  AdminSurface(where: { key: { _like: "neverland-pendle-ausd:%" } }, order_by: [{ key: asc }]) {
+    key
+    bucket
+    contractName
+    contractAddress
+    currentHolders
+    lastUpdatedBlock
+    lastUpdatedTxHash
+    targetHolder
+  }
+}
+```
+
+Example GraphQL query for isolated Pendle AUSD admin event history:
+
+```graphql
+query PendleAusdAdminHistory {
+  AdminChange(
+    where: { surfaceKey: { _like: "neverland-pendle-ausd:%" } }
+    order_by: [{ blockNumber: asc }, { logIndex: asc }]
+  ) {
+    surfaceKey
+    changeType
+    previousValue
+    newValue
+    actor
+    txHash
+    blockNumber
+    timestamp
+    contractAddress
   }
 }
 ```

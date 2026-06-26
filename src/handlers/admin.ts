@@ -2,6 +2,9 @@ import {
   ACLManager,
   CoreProxyAdmin,
   LeaderboardProxyAdmin,
+  PendleACLManager,
+  PendlePoolAddressesProvider,
+  PendleReservesSetupHelper,
   PoolAddressesProvider,
   PoolAddressesProviderRegistry,
   ReservesSetupHelper,
@@ -9,7 +12,7 @@ import {
   UserVaultBeacon,
   WrappedTokenGatewayV3,
 } from '../../generated';
-import { normalizeAddress } from '../helpers/surfaces';
+import { PENDLE_AUSD_SURFACE_PREFIX, normalizeAddress } from '../helpers/surfaces';
 import {
   buildEventMeta,
   ensureBootstrap,
@@ -26,6 +29,10 @@ PoolAddressesProvider.ACLManagerUpdated.contractRegister(({ event, context }) =>
   context.addACLManager(normalizeAddress(event.params.newAddress));
 });
 
+PendlePoolAddressesProvider.ACLManagerUpdated.contractRegister(({ event, context }) => {
+  context.addPendleACLManager(normalizeAddress(event.params.newAddress));
+});
+
 PoolAddressesProvider.ACLAdminUpdated.handler(async ({ event, context }) => {
   const meta = buildEventMeta(event);
   await ensureBootstrap(context, meta);
@@ -33,11 +40,38 @@ PoolAddressesProvider.ACLAdminUpdated.handler(async ({ event, context }) => {
   await markProcessed(context, 'PoolAddressesProvider', meta);
 });
 
+PendlePoolAddressesProvider.ACLAdminUpdated.handler(async ({ event, context }) => {
+  const meta = buildEventMeta(event);
+  await ensureBootstrap(context, meta);
+  await recordAclAdminUpdated(
+    context,
+    event.params.oldAddress,
+    event.params.newAddress,
+    meta,
+    `${PENDLE_AUSD_SURFACE_PREFIX}PoolAddressesProvider.getACLAdmin()`
+  );
+  await markProcessed(context, 'PendlePoolAddressesProvider', meta);
+});
+
 PoolAddressesProvider.ACLManagerUpdated.handler(async ({ event, context }) => {
   const meta = buildEventMeta(event);
   await ensureBootstrap(context, meta);
   await recordAclManagerUpdated(context, event.params.oldAddress, event.params.newAddress, meta);
   await markProcessed(context, 'PoolAddressesProvider', meta);
+});
+
+PendlePoolAddressesProvider.ACLManagerUpdated.handler(async ({ event, context }) => {
+  const meta = buildEventMeta(event);
+  await ensureBootstrap(context, meta);
+  await recordAclManagerUpdated(
+    context,
+    event.params.oldAddress,
+    event.params.newAddress,
+    meta,
+    PENDLE_AUSD_SURFACE_PREFIX,
+    `${PENDLE_AUSD_SURFACE_PREFIX}PoolAddressesProvider.owner()`
+  );
+  await markProcessed(context, 'PendlePoolAddressesProvider', meta);
 });
 
 PoolAddressesProvider.OwnershipTransferred.handler(async ({ event, context }) => {
@@ -51,6 +85,19 @@ PoolAddressesProvider.OwnershipTransferred.handler(async ({ event, context }) =>
     meta
   );
   await markProcessed(context, 'PoolAddressesProvider', meta);
+});
+
+PendlePoolAddressesProvider.OwnershipTransferred.handler(async ({ event, context }) => {
+  const meta = buildEventMeta(event);
+  await ensureBootstrap(context, meta);
+  await recordOwnershipTransferred(
+    context,
+    `${PENDLE_AUSD_SURFACE_PREFIX}PoolAddressesProvider.owner()`,
+    event.params.previousOwner,
+    event.params.newOwner,
+    meta
+  );
+  await markProcessed(context, 'PendlePoolAddressesProvider', meta);
 });
 
 PoolAddressesProviderRegistry.OwnershipTransferred.handler(async ({ event, context }) => {
@@ -77,6 +124,19 @@ ReservesSetupHelper.OwnershipTransferred.handler(async ({ event, context }) => {
     meta
   );
   await markProcessed(context, 'ReservesSetupHelper', meta);
+});
+
+PendleReservesSetupHelper.OwnershipTransferred.handler(async ({ event, context }) => {
+  const meta = buildEventMeta(event);
+  await ensureBootstrap(context, meta);
+  await recordOwnershipTransferred(
+    context,
+    `${PENDLE_AUSD_SURFACE_PREFIX}ReservesSetupHelper.owner()`,
+    event.params.previousOwner,
+    event.params.newOwner,
+    meta
+  );
+  await markProcessed(context, 'PendleReservesSetupHelper', meta);
 });
 
 WrappedTokenGatewayV3.OwnershipTransferred.handler(async ({ event, context }) => {
@@ -157,6 +217,20 @@ ACLManager.RoleGranted.handler(async ({ event, context }) => {
   await markProcessed(context, 'ACLManager', meta);
 });
 
+PendleACLManager.RoleGranted.handler(async ({ event, context }) => {
+  const meta = buildEventMeta(event);
+  await ensureBootstrap(context, meta);
+  await recordRoleGranted(
+    context,
+    event.params.role,
+    event.params.account,
+    event.params.sender,
+    meta,
+    PENDLE_AUSD_SURFACE_PREFIX
+  );
+  await markProcessed(context, 'PendleACLManager', meta);
+});
+
 ACLManager.RoleRevoked.handler(async ({ event, context }) => {
   const meta = buildEventMeta(event);
   await ensureBootstrap(context, meta);
@@ -170,6 +244,20 @@ ACLManager.RoleRevoked.handler(async ({ event, context }) => {
   await markProcessed(context, 'ACLManager', meta);
 });
 
+PendleACLManager.RoleRevoked.handler(async ({ event, context }) => {
+  const meta = buildEventMeta(event);
+  await ensureBootstrap(context, meta);
+  await recordRoleRevoked(
+    context,
+    event.params.role,
+    event.params.account,
+    event.params.sender,
+    meta,
+    PENDLE_AUSD_SURFACE_PREFIX
+  );
+  await markProcessed(context, 'PendleACLManager', meta);
+});
+
 ACLManager.RoleAdminChanged.handler(async ({ event, context }) => {
   const meta = buildEventMeta(event);
   await ensureBootstrap(context, meta);
@@ -181,4 +269,18 @@ ACLManager.RoleAdminChanged.handler(async ({ event, context }) => {
     meta
   );
   await markProcessed(context, 'ACLManager', meta);
+});
+
+PendleACLManager.RoleAdminChanged.handler(async ({ event, context }) => {
+  const meta = buildEventMeta(event);
+  await ensureBootstrap(context, meta);
+  await recordRoleAdminChanged(
+    context,
+    event.params.role,
+    event.params.previousAdminRole,
+    event.params.newAdminRole,
+    meta,
+    PENDLE_AUSD_SURFACE_PREFIX
+  );
+  await markProcessed(context, 'PendleACLManager', meta);
 });

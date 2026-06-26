@@ -8,6 +8,9 @@ export const ADDRESSES = {
   poolAddressesProviderRegistry: '0xD0CCDe10CAcd12f1c839Db6400B82a82ab90fa9B',
   reservesSetupHelper: '0xE7D17A88C66b4ED0b73872937cdC5e081C118DcD',
   wrappedTokenGateway: '0x800409dBd7157813BB76501c30e04596Cc478f25',
+  pendleAusdPoolAddressesProvider: '0xb80397A931FcFdA3aC999a3a5639C328Dc72A58F',
+  pendleAusdAclManager: '0x589Fa97F64C1241B846AA44A6fee479f975b17a8',
+  pendleAusdReservesSetupHelper: '0xAF1B0C0eD94eCD6e7998a8F0f36d414d9C0113EC',
   coreProxyAdmin: '0x6400650cED1eD7179143D40b4431c3cC8c068D90',
   leaderboardProxyAdmin: '0x400916532d9298acfFD49B826258738115CF23f1',
   staticATokenProxyAdmin: '0x0cBe49645BCC84eD90A6aA4D93dfEb2Cc836F721',
@@ -24,9 +27,12 @@ export const TARGET_HOLDERS = {
   delayedGovernance: `GovernanceTimelock (${ADDRESSES.governanceTimelock}, 24h delayed governance)`,
   delayedRiskGovernance: `RiskTimelock (${ADDRESSES.riskTimelock}, 1h delayed risk governance)`,
   incidentResponse: `Sentinel Safe (${ADDRESSES.sentinelSafe}, Emergency Admin)`,
+  isolatedPendlePhaseTwoGovernance: `Governance Safe (${ADDRESSES.currentSafe}, phase-2 isolated Pendle AUSD holder before timelock handoff)`,
   directPhaseOne: 'Remain direct and immediate in phase 1',
   unset: 'Unset by default',
 } as const;
+
+export const PENDLE_AUSD_SURFACE_PREFIX = 'neverland-pendle-ausd:';
 
 export interface SurfaceDefinition {
   key: string;
@@ -348,6 +354,189 @@ export const STATIC_SURFACES: SurfaceDefinition[] = [
     targetHolder: TARGET_HOLDERS.delayedGovernance,
   },
   {
+    key: `${PENDLE_AUSD_SURFACE_PREFIX}DEFAULT_ADMIN`,
+    surfaceKind: 'ACLRole',
+    bucket: 'Isolated Pendle AUSD governance',
+    contractName: 'PendleAUSD ACLManager',
+    contractAddress: ADDRESSES.pendleAusdAclManager,
+    roleHash: ROLE_HASHES.DEFAULT_ADMIN,
+    roleAdminHash: ZERO_HASH,
+    roleAdminKey: `${PENDLE_AUSD_SURFACE_PREFIX}DEFAULT_ADMIN`,
+    description:
+      'Root ACL authority for the isolated Pendle AUSD pool. Controls isolated-pool role grants and revokes.',
+    functions: [
+      'ACLManager.grantRole(bytes32,address)',
+      'ACLManager.revokeRole(bytes32,address)',
+      'ACLManager.setRoleAdmin(bytes32,bytes32)',
+    ],
+    repoSurfaceRefs: ['tasks/misc/transfer-protocol-ownership.ts'],
+    targetHolder: TARGET_HOLDERS.isolatedPendlePhaseTwoGovernance,
+  },
+  {
+    key: `${PENDLE_AUSD_SURFACE_PREFIX}POOL_ADMIN`,
+    surfaceKind: 'ACLRole',
+    bucket: 'Isolated Pendle AUSD governance',
+    contractName: 'PendleAUSD ACLManager',
+    contractAddress: ADDRESSES.pendleAusdAclManager,
+    roleHash: ROLE_HASHES.POOL_ADMIN,
+    roleAdminHash: ZERO_HASH,
+    roleAdminKey: `${PENDLE_AUSD_SURFACE_PREFIX}DEFAULT_ADMIN`,
+    description:
+      'Pool-admin authority for the isolated Pendle AUSD pool only. It controls isolated reserve and implementation actions.',
+    functions: [
+      'PoolConfigurator.updateAToken((...))',
+      'PoolConfigurator.updateStableDebtToken((...))',
+      'PoolConfigurator.updateVariableDebtToken((...))',
+      'PoolConfigurator.setReserveActive(address,bool)',
+      'PoolConfigurator.updateFlashloanPremiumTotal(uint128)',
+      'PoolConfigurator.updateFlashloanPremiumToProtocol(uint128)',
+    ],
+    repoSurfaceRefs: ['tasks/misc/transfer-protocol-ownership.ts'],
+    targetHolder: TARGET_HOLDERS.isolatedPendlePhaseTwoGovernance,
+  },
+  {
+    key: `${PENDLE_AUSD_SURFACE_PREFIX}RISK_ADMIN`,
+    surfaceKind: 'ACLRole',
+    bucket: 'Isolated Pendle AUSD risk governance',
+    contractName: 'PendleAUSD ACLManager',
+    contractAddress: ADDRESSES.pendleAusdAclManager,
+    roleHash: ROLE_HASHES.RISK_ADMIN,
+    roleAdminHash: ZERO_HASH,
+    roleAdminKey: `${PENDLE_AUSD_SURFACE_PREFIX}DEFAULT_ADMIN`,
+    description:
+      'Risk-admin authority for the isolated Pendle AUSD pool. Used for reserve parameter tuning inside this market only.',
+    functions: [
+      'PoolConfigurator.setBorrowCap(address,uint256)',
+      'PoolConfigurator.setSupplyCap(address,uint256)',
+      'PoolConfigurator.setReserveFactor(address,uint256)',
+      'PoolConfigurator.configureReserveAsCollateral(address,uint256,uint256,uint256)',
+      'PoolConfigurator.setReserveBorrowing(address,bool)',
+      'PoolConfigurator.setReserveStableRateBorrowing(address,bool)',
+      'PoolConfigurator.setReserveFreeze(address,bool)',
+      'PoolConfigurator.setReserveFlashLoaning(address,bool)',
+      'PoolConfigurator.setLiquidationProtocolFee(address,uint256)',
+    ],
+    repoSurfaceRefs: ['tasks/misc/transfer-protocol-ownership.ts'],
+    targetHolder: TARGET_HOLDERS.isolatedPendlePhaseTwoGovernance,
+  },
+  {
+    key: `${PENDLE_AUSD_SURFACE_PREFIX}EMERGENCY_ADMIN`,
+    surfaceKind: 'ACLRole',
+    bucket: 'Isolated Pendle AUSD emergency',
+    contractName: 'PendleAUSD ACLManager',
+    contractAddress: ADDRESSES.pendleAusdAclManager,
+    roleHash: ROLE_HASHES.EMERGENCY_ADMIN,
+    roleAdminHash: ZERO_HASH,
+    roleAdminKey: `${PENDLE_AUSD_SURFACE_PREFIX}DEFAULT_ADMIN`,
+    description:
+      'Emergency pause authority for the isolated Pendle AUSD pool during phase-2 Safe ownership.',
+    functions: [
+      'PoolConfigurator.setPoolPause(bool)',
+      'PoolConfigurator.setReservePause(address,bool)',
+    ],
+    repoSurfaceRefs: ['tasks/misc/transfer-protocol-ownership.ts'],
+    targetHolder: TARGET_HOLDERS.isolatedPendlePhaseTwoGovernance,
+  },
+  {
+    key: `${PENDLE_AUSD_SURFACE_PREFIX}ASSET_LISTING_ADMIN`,
+    surfaceKind: 'ACLRole',
+    bucket: 'Isolated Pendle AUSD governance',
+    contractName: 'PendleAUSD ACLManager',
+    contractAddress: ADDRESSES.pendleAusdAclManager,
+    roleHash: ROLE_HASHES.ASSET_LISTING_ADMIN,
+    roleAdminHash: ZERO_HASH,
+    roleAdminKey: `${PENDLE_AUSD_SURFACE_PREFIX}DEFAULT_ADMIN`,
+    description:
+      'Listing and oracle admin for the isolated Pendle AUSD pool. Used for market-scoped reserve listing and oracle source wiring.',
+    functions: [
+      'PoolConfigurator.initReserves((...)[])',
+      'AaveOracle.setAssetSources(address[],address[])',
+      'AaveOracle.setFallbackOracle(address)',
+    ],
+    repoSurfaceRefs: ['tasks/misc/transfer-protocol-ownership.ts'],
+    targetHolder: TARGET_HOLDERS.isolatedPendlePhaseTwoGovernance,
+  },
+  {
+    key: `${PENDLE_AUSD_SURFACE_PREFIX}FLASH_BORROWER`,
+    surfaceKind: 'ACLRole',
+    bucket: 'Isolated Pendle AUSD unused integration roles',
+    contractName: 'PendleAUSD ACLManager',
+    contractAddress: ADDRESSES.pendleAusdAclManager,
+    roleHash: ROLE_HASHES.FLASH_BORROWER,
+    roleAdminHash: ZERO_HASH,
+    roleAdminKey: `${PENDLE_AUSD_SURFACE_PREFIX}DEFAULT_ADMIN`,
+    description: 'Fee-waived flash borrower role for isolated Pendle AUSD integrations.',
+    functions: ['Pool.flashLoan(...) fee waiver path', 'Pool.flashLoanSimple(...) fee waiver path'],
+    repoSurfaceRefs: [],
+    targetHolder: TARGET_HOLDERS.unset,
+  },
+  {
+    key: `${PENDLE_AUSD_SURFACE_PREFIX}BRIDGE`,
+    surfaceKind: 'ACLRole',
+    bucket: 'Isolated Pendle AUSD unused integration roles',
+    contractName: 'PendleAUSD ACLManager',
+    contractAddress: ADDRESSES.pendleAusdAclManager,
+    roleHash: ROLE_HASHES.BRIDGE,
+    roleAdminHash: ZERO_HASH,
+    roleAdminKey: `${PENDLE_AUSD_SURFACE_PREFIX}DEFAULT_ADMIN`,
+    description: 'Bridge role for isolated Pendle AUSD integrations.',
+    functions: [
+      'Pool.mintUnbacked(address,uint256,address,uint16)',
+      'Pool.backUnbacked(address,uint256,uint256)',
+    ],
+    repoSurfaceRefs: [],
+    targetHolder: TARGET_HOLDERS.unset,
+  },
+  {
+    key: `${PENDLE_AUSD_SURFACE_PREFIX}PoolAddressesProvider.owner()`,
+    surfaceKind: 'OwnerSurface',
+    bucket: 'Isolated Pendle AUSD governance',
+    contractName: 'PendleAUSD PoolAddressesProvider',
+    contractAddress: ADDRESSES.pendleAusdPoolAddressesProvider,
+    description: 'Root upgrade and address-registry control for the isolated Pendle AUSD market.',
+    functions: [
+      'PoolAddressesProvider.transferOwnership(address)',
+      'PoolAddressesProvider.setACLAdmin(address)',
+      'PoolAddressesProvider.setACLManager(address)',
+      'PoolAddressesProvider.setPoolImpl(address)',
+      'PoolAddressesProvider.setPoolConfiguratorImpl(address)',
+      'PoolAddressesProvider.setPriceOracle(address)',
+      'PoolAddressesProvider.setPoolDataProvider(address)',
+      'PoolAddressesProvider.setAddress(bytes32,address)',
+      'PoolAddressesProvider.setAddressAsProxy(bytes32,address)',
+    ],
+    repoSurfaceRefs: ['tasks/misc/transfer-protocol-ownership.ts'],
+    targetHolder: TARGET_HOLDERS.isolatedPendlePhaseTwoGovernance,
+  },
+  {
+    key: `${PENDLE_AUSD_SURFACE_PREFIX}PoolAddressesProvider.getACLAdmin()`,
+    surfaceKind: 'OwnerSurface',
+    bucket: 'Isolated Pendle AUSD governance',
+    contractName: 'PendleAUSD PoolAddressesProvider',
+    contractAddress: ADDRESSES.pendleAusdPoolAddressesProvider,
+    description: 'The isolated Pendle AUSD address seeded with DEFAULT_ADMIN on ACL replacement.',
+    functions: [
+      'PoolAddressesProvider.getACLAdmin()',
+      'PoolAddressesProvider.setACLAdmin(address)',
+    ],
+    repoSurfaceRefs: ['tasks/misc/transfer-protocol-ownership.ts'],
+    targetHolder: TARGET_HOLDERS.isolatedPendlePhaseTwoGovernance,
+  },
+  {
+    key: `${PENDLE_AUSD_SURFACE_PREFIX}ReservesSetupHelper.owner()`,
+    surfaceKind: 'OwnerSurface',
+    bucket: 'Isolated Pendle AUSD governance',
+    contractName: 'PendleAUSD ReservesSetupHelper',
+    contractAddress: ADDRESSES.pendleAusdReservesSetupHelper,
+    description: 'Owns the market-scoped helper used for isolated Pendle AUSD reserve setup flows.',
+    functions: [
+      'ReservesSetupHelper.transferOwnership(address)',
+      'ReservesSetupHelper.configureReserves(address,(...)[])',
+    ],
+    repoSurfaceRefs: ['tasks/misc/transfer-protocol-ownership.ts'],
+    targetHolder: TARGET_HOLDERS.isolatedPendlePhaseTwoGovernance,
+  },
+  {
     key: 'Core ProxyAdmin.owner()',
     surfaceKind: 'OwnerSurface',
     bucket: 'Delayed governance',
@@ -428,13 +617,6 @@ export const STATIC_SURFACES: SurfaceDefinition[] = [
   },
 ];
 
-const roleHashToDefinition = new Map<string, SurfaceDefinition>(
-  STATIC_SURFACES.filter(surface => surface.roleHash).map(surface => [
-    surface.roleHash!.toLowerCase(),
-    surface,
-  ])
-);
-
 const keyToDefinition = new Map<string, SurfaceDefinition>(
   STATIC_SURFACES.map(surface => [surface.key, surface])
 );
@@ -455,17 +637,95 @@ export const normalizeAddressList = (addresses: string[]) =>
 export const getSurfaceDefinition = (key: string): SurfaceDefinition | undefined =>
   keyToDefinition.get(key);
 
-export const getAclSurfaceDefinitions = (): SurfaceDefinition[] =>
-  STATIC_SURFACES.filter(surface => surface.surfaceKind === 'ACLRole');
+export const getAclSurfaceDefinitions = (options?: {
+  contractAddress?: string;
+  keyPrefix?: string;
+}): SurfaceDefinition[] => {
+  const normalizedContractAddress = options?.contractAddress
+    ? normalizeAddress(options.contractAddress)
+    : undefined;
 
-export const getSurfaceDefinitionForRoleHash = (roleHash: string): SurfaceDefinition =>
-  roleHashToDefinition.get(normalizeHash(roleHash)) ?? createUnknownAclSurface(roleHash);
+  return STATIC_SURFACES.filter(surface => {
+    if (surface.surfaceKind !== 'ACLRole') {
+      return false;
+    }
+
+    if (options?.keyPrefix && !surface.key.startsWith(options.keyPrefix)) {
+      return false;
+    }
+
+    if (
+      normalizedContractAddress &&
+      normalizeAddress(surface.contractAddress) !== normalizedContractAddress
+    ) {
+      return false;
+    }
+
+    return true;
+  });
+};
+
+export const getSurfaceDefinitionForRoleHash = (
+  roleHash: string,
+  options?: {
+    contractAddress?: string;
+    keyPrefix?: string;
+  }
+): SurfaceDefinition => {
+  const normalizedRoleHash = normalizeHash(roleHash);
+  const matchingDefinition = getAclSurfaceDefinitions(options).find(
+    surface => normalizeHash(surface.roleHash || ZERO_HASH) === normalizedRoleHash
+  );
+
+  if (matchingDefinition) {
+    return matchingDefinition;
+  }
+
+  const matchingPrefixedDefinition = options?.keyPrefix
+    ? getAclSurfaceDefinitions({ keyPrefix: options.keyPrefix }).find(
+        surface => normalizeHash(surface.roleHash || ZERO_HASH) === normalizedRoleHash
+      )
+    : undefined;
+
+  if (matchingPrefixedDefinition) {
+    return matchingPrefixedDefinition;
+  }
+
+  const fallbackDefinition = getAclSurfaceDefinitions().find(
+    surface => normalizeHash(surface.roleHash || ZERO_HASH) === normalizedRoleHash
+  );
+
+  return (
+    fallbackDefinition ??
+    createUnknownAclSurface(roleHash, options?.contractAddress, options?.keyPrefix)
+  );
+};
 
 export const getKnownAccount = (address: string): KnownAccountDefinition | undefined =>
   knownAccountMap.get(normalizeAddress(address));
 
-export const roleAdminKeyFromHash = (roleHash: string): string | undefined => {
+export const roleAdminKeyFromHash = (
+  roleHash: string,
+  options?: {
+    contractAddress?: string;
+    keyPrefix?: string;
+  }
+): string | undefined => {
   const normalizedHash = normalizeHash(roleHash);
+
+  for (const surface of getAclSurfaceDefinitions(options)) {
+    if (normalizeHash(surface.roleHash || ZERO_HASH) === normalizedHash) {
+      return surface.key;
+    }
+  }
+
+  if (options?.keyPrefix) {
+    for (const surface of getAclSurfaceDefinitions({ keyPrefix: options.keyPrefix })) {
+      if (normalizeHash(surface.roleHash || ZERO_HASH) === normalizedHash) {
+        return surface.key;
+      }
+    }
+  }
 
   for (const surface of getAclSurfaceDefinitions()) {
     if (normalizeHash(surface.roleHash || ZERO_HASH) === normalizedHash) {
@@ -474,19 +734,23 @@ export const roleAdminKeyFromHash = (roleHash: string): string | undefined => {
   }
 
   if (normalizedHash === normalizeHash(ZERO_HASH)) {
-    return 'DEFAULT_ADMIN';
+    return options?.keyPrefix ? `${options.keyPrefix}DEFAULT_ADMIN` : 'DEFAULT_ADMIN';
   }
 
   return undefined;
 };
 
-function createUnknownAclSurface(roleHash: string): SurfaceDefinition {
+function createUnknownAclSurface(
+  roleHash: string,
+  contractAddress?: string,
+  keyPrefix = ''
+): SurfaceDefinition {
   return {
-    key: `UNKNOWN_ROLE:${normalizeHash(roleHash)}`,
+    key: `${keyPrefix}UNKNOWN_ROLE:${normalizeHash(roleHash)}`,
     surfaceKind: 'ACLRole',
     bucket: 'Unclassified',
     contractName: 'ACLManager',
-    contractAddress: ADDRESSES.aclManager,
+    contractAddress: contractAddress ? normalizeAddress(contractAddress) : ADDRESSES.aclManager,
     roleHash: normalizeHash(roleHash),
     roleAdminHash: ZERO_HASH,
     roleAdminKey: 'DEFAULT_ADMIN',

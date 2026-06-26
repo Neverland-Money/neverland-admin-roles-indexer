@@ -46,6 +46,31 @@ networks:
         events:
           - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)
 
+      - name: PendlePoolAddressesProvider
+        address: 0xb80397A931FcFdA3aC999a3a5639C328Dc72A58F
+        start_block: 83900443
+        handler: src/handlers/admin.ts
+        events:
+          - event: ACLAdminUpdated(address indexed oldAddress, address indexed newAddress)
+          - event: ACLManagerUpdated(address indexed oldAddress, address indexed newAddress)
+          - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)
+
+      - name: PendleACLManager
+        address: 0x589Fa97F64C1241B846AA44A6fee479f975b17a8
+        start_block: 83900443
+        handler: src/handlers/admin.ts
+        events:
+          - event: RoleAdminChanged(bytes32 indexed role, bytes32 indexed previousAdminRole, bytes32 indexed newAdminRole)
+          - event: RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)
+          - event: RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender)
+
+      - name: PendleReservesSetupHelper
+        address: 0xAF1B0C0eD94eCD6e7998a8F0f36d414d9C0113EC
+        start_block: 83900443
+        handler: src/handlers/admin.ts
+        events:
+          - event: OwnershipTransferred(address indexed previousOwner, address indexed newOwner)
+
       - name: CoreProxyAdmin
         address: 0x6400650cED1eD7179143D40b4431c3cC8c068D90
         handler: src/handlers/admin.ts

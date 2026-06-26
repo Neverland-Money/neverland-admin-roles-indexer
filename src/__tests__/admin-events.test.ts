@@ -100,6 +100,47 @@ test('ownership and acl-admin updates set the current holder on owner surfaces',
   );
 });
 
+test('isolated Pendle AUSD events update pool-keyed admin surfaces', async () => {
+  const TestHelpers = loadTestHelpers();
+  let mockDb = TestHelpers.MockDb.createMockDb();
+  const eventData = createEventDataFactory();
+
+  const roleGranted = TestHelpers.PendleACLManager.RoleGranted.createMockEvent({
+    role: ROLE_HASHES.POOL_ADMIN,
+    account: ADDRESSES.safe,
+    sender: ADDRESSES.sender,
+    ...eventData(130, 1300, ADDRESSES.pendleAclManager),
+  });
+
+  mockDb = await TestHelpers.PendleACLManager.RoleGranted.processEvent({
+    event: roleGranted,
+    mockDb,
+  });
+
+  const isolatedPoolAdmin = mockDb.entities.AdminSurface.get('neverland-pendle-ausd:POOL_ADMIN');
+  assert.ok(isolatedPoolAdmin);
+  assert.deepEqual(isolatedPoolAdmin.currentHolders, [ADDRESSES.safe]);
+  assert.equal(isolatedPoolAdmin.contractAddress, ADDRESSES.pendleAclManager);
+  assert.deepEqual(mockDb.entities.AdminSurface.get('POOL_ADMIN')?.currentHolders, []);
+
+  const ownership = TestHelpers.PendlePoolAddressesProvider.OwnershipTransferred.createMockEvent({
+    previousOwner: ADDRESSES.oldOwner,
+    newOwner: ADDRESSES.safe,
+    ...eventData(131, 1310, ADDRESSES.pendleProvider),
+  });
+
+  mockDb = await TestHelpers.PendlePoolAddressesProvider.OwnershipTransferred.processEvent({
+    event: ownership,
+    mockDb,
+  });
+
+  assert.deepEqual(
+    mockDb.entities.AdminSurface.get('neverland-pendle-ausd:PoolAddressesProvider.owner()')
+      ?.currentHolders,
+    [ADDRESSES.safe]
+  );
+});
+
 test('tokenomics upgradeability owner surfaces are tracked from ownership transfer events', async () => {
   const TestHelpers = loadTestHelpers();
   let mockDb = TestHelpers.MockDb.createMockDb();
